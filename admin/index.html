@@ -717,6 +717,7 @@
     <button type="button" data-sec="utilizadores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Utilizadores</button>
     <button type="button" data-sec="kyc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>KYC<span class="badge-n" id="badge-kyc"></span></button>
     <button type="button" data-sec="sites"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>Sites</button>
+    <button type="button" data-sec="apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><path d="M17.25 14v6.5M14 17.25h6.5"/></svg>Apps<span class="badge-n" id="badge-apps"></span></button>
     <button type="button" data-sec="pagamentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>Pagamentos</button>
     <button type="button" data-sec="levantamentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="14" rx="3"/><path d="M16 13h2"/><path d="M6 6V5a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v1"/></svg>Levantamentos<span class="badge-n" id="badge-lev"></span></button>
     <button type="button" data-sec="planos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/></svg>Planos</button>
@@ -769,6 +770,18 @@
       </div>
       <div class="val-resumo" id="s-val-resumo"></div>
       <div class="tabela-caixa" id="s-tabela"></div>
+    </section>
+
+    <!-- APPS (1.106.0) -->
+    <section class="seccao" id="sec-apps">
+      <div class="cab"><div><h1>Apps</h1><p>Todas as apps criadas na plataforma.</p></div></div>
+      <div class="kpis" id="ap-kpis"><div class="vazio" style="grid-column:1/-1">A carregar...</div></div>
+      <div class="ferramentas">
+        <label class="pesquisa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><input type="search" id="ap-pesquisa" placeholder="Procurar por nome da app ou do dono"></label>
+        <select class="sel" id="ap-estado"><option value="">Todos os estados</option><option value="pronto">No ar</option><option value="a trabalhar">A criar / mudar</option><option value="erro">Com erro</option><option value="sem_codigo">Sem código</option></select>
+        <span class="contagem" id="ap-contagem"></span>
+      </div>
+      <div class="tabela-caixa" id="ap-tabela"></div>
     </section>
 
     <!-- PAGAMENTOS -->
@@ -3126,7 +3139,40 @@
   }
   window.addEventListener('resize', function(){ clearTimeout(TP.rz); TP.rz = setTimeout(tpEscalar, 200); });
 
-  var CARREGAR = { templates: carregarTemplatesAdmin, erros: carregarErrosAdmin, inspiracao: carregarInspiracaoAdmin, videos: carregarVideosAdmin, emails: carregarEmails, comunidade: carregarComunidadeAdmin, levantamentos: carregarLevantamentosAdmin, dominios: carregarDominiosAdmin, planos: carregarPlanosAdmin, resumo: carregarResumo, utilizadores: carregarUtilizadores, kyc: carregarKyc, sites: carregarSites, pagamentos: carregarPagamentos, registo: carregarRegisto, sistema: carregarSistema };
+  // ---- 1.106.0: Apps ----
+  var tempoApps = null;
+  var TIPO_APP = { gestao: 'Gestão', clientes: 'Clientes', jogo: 'Jogo', comunidade: 'Comunidade', conteudo: 'Conteúdo', marketplace: 'Marketplace', ferramenta: 'Ferramenta', eventos: 'Eventos' };
+  function pillApp(a){
+    if (a.estado === 'a trabalhar') return '<span class="pill aviso">' + (a.modo === 'mudar' ? 'A mudar' : 'A criar') + (a.passo_n ? ' · ' + a.passo_n + '/5' : '') + '</span>';
+    if (a.estado === 'erro') return '<span class="pill erro" title="' + esc(a.erro) + '">Erro</span>';
+    if (a.url) return '<span class="pill ok">No ar</span>';
+    return '<span class="pill">Sem código</span>';
+  }
+  function carregarAppsAdmin(){
+    $('ap-tabela').innerHTML = '<div class="vazio">A carregar...</div>';
+    post('/admin-apps', { pesquisa: $('ap-pesquisa').value, estado: $('ap-estado').value }).then(function(r){
+      if (r.status !== 'success') throw new Error(r.message);
+      var x = r.response.resumo || {}, l = r.response.apps || [];
+      var IA = IC && IC.apps ? IC.apps : '';
+      $('ap-kpis').innerHTML = kpi('', 'Apps criadas', num(x.total), num(x.semana) + ' nos últimos 7 dias') + kpi('', 'No ar', num(x.no_ar), num(x.a_trabalhar) + ' a ser criadas agora') +
+        kpi('', 'Donos', num(x.donos), 'pessoas com pelo menos 1 app') + kpi('', 'Tokens descontados', num(x.tokens), (x.erro ? num(x.erro) + ' com erro · ' : '') + num(x.opus) + ' feitas com Opus');
+      if ($('badge-apps')) $('badge-apps').textContent = x.a_trabalhar ? x.a_trabalhar : '';
+      $('ap-contagem').textContent = num(r.response.total) + (r.response.total === 1 ? ' app' : ' apps');
+      if (!l.length) { $('ap-tabela').innerHTML = '<div class="vazio">Nenhuma app encontrada.</div>'; return; }
+      $('ap-tabela').innerHTML = '<table class="tabela"><thead><tr><th>App</th><th>Dono</th><th>Tipo</th><th>Estado</th><th>Versão</th><th>Modelo</th><th>Tokens</th><th>Criada</th><th></th></tr></thead><tbody>'
+        + l.map(function(a){
+          return '<tr><td class="pessoa"><b>' + esc(a.nome) + '</b><span>' + a.tabelas + (a.tabelas === 1 ? ' tabela' : ' tabelas') + '</span></td>'
+            + '<td><a href="#" data-dono-app="' + esc(a.dono_id) + '">' + esc(a.dono_email || a.dono_nome || a.dono_id) + '</a></td>'
+            + '<td class="dim">' + esc(TIPO_APP[a.tipo] || '—') + '</td><td>' + pillApp(a) + '</td><td class="dim">' + (a.versao_app ? 'v' + a.versao_app : '—') + '</td>'
+            + '<td class="dim">' + (a.modelo === 'opus' ? 'Opus' : (a.modelo === 'sonnet' ? 'Sonnet' : '—')) + '</td><td class="dim">' + (a.descontados ? num(a.descontados) : '—') + '</td>'
+            + '<td class="dim">' + esc(data(a.criado)) + '</td><td><div class="s-accoes">' + (a.url ? '<a href="' + esc(a.url_curta || a.url) + '" target="_blank" rel="noopener">Abrir</a>' : '') + '</div></td></tr>';
+        }).join('') + '</tbody></table>';
+      Array.prototype.forEach.call(document.querySelectorAll('[data-dono-app]'), function(el){ el.addEventListener('click', function(e){ e.preventDefault(); abrirUtilizador(el.getAttribute('data-dono-app')); }); });
+    }).catch(function(e){ $('ap-tabela').innerHTML = '<div class="vazio">' + esc(e.message || 'Não foi possível carregar.') + '</div>'; });
+  }
+  $('ap-pesquisa').addEventListener('input', function(){ clearTimeout(tempoApps); tempoApps = setTimeout(carregarAppsAdmin, 350); });
+  $('ap-estado').addEventListener('change', function(){ carregarAppsAdmin(); });
+  var CARREGAR = { apps: carregarAppsAdmin,  templates: carregarTemplatesAdmin, erros: carregarErrosAdmin, inspiracao: carregarInspiracaoAdmin, videos: carregarVideosAdmin, emails: carregarEmails, comunidade: carregarComunidadeAdmin, levantamentos: carregarLevantamentosAdmin, dominios: carregarDominiosAdmin, planos: carregarPlanosAdmin, resumo: carregarResumo, utilizadores: carregarUtilizadores, kyc: carregarKyc, sites: carregarSites, pagamentos: carregarPagamentos, registo: carregarRegisto, sistema: carregarSistema };
 
   // ======================================================
   // Pagamentos online das lojas dos clientes (1.91.0, parceria PaySuite)
