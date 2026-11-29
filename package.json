@@ -1,0 +1,17 @@
+{
+  "name": "daniel-ia-sms",
+  "version": "1.0.0",
+  "description": "Daniel IA por SMS - servidor que recebe SMS do SMS Gateway, responde com a OpenAI e guarda tudo no Supabase",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.0",
+    "express": "^4.21.2"
+  }
+}
