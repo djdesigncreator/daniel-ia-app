@@ -369,6 +369,24 @@
   .ap-tipo-app svg{flex:0 0 17px;width:17px;height:17px;color:var(--accent-2);}
   .ap-tipo-app:hover{border-color:color-mix(in srgb,var(--accent-2) 50%,var(--border));}
   .ap-tipo-app[aria-checked="true"]{border-color:var(--accent-2);background:color-mix(in srgb,var(--accent-2) 8%,var(--card));box-shadow:0 0 0 3px var(--accent-glow);}
+  /* 1.107.0: melhorias sugeridas e papéis próprios */
+  .ap-melhorias{margin-bottom:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--accent-2) 7%,var(--card)),var(--card) 60%);}
+  .ap-melh-cab{display:flex;align-items:center;gap:9px;margin-bottom:14px;}
+  .ap-melh-cab svg{width:18px;height:18px;color:var(--lime);}
+  .ap-melh-cab h2{margin:0;}
+  .ap-melh-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;}
+  .ap-melh{position:relative;display:block;text-align:left;min-width:0;padding:14px 44px 14px 15px;border-radius:16px;border:1.5px solid var(--border);background:var(--card);color:var(--text);cursor:pointer;font-family:var(--font-body);transition:border-color .15s,box-shadow .15s,transform .15s;}
+  .ap-melh b{display:block;font:800 14px/1.3 var(--font-body);}
+  .ap-melh span{display:block;margin-top:5px;font-size:12.5px;line-height:1.45;color:var(--text-dim);}
+  .ap-melh i{position:absolute;top:13px;right:13px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 15px/1 var(--font-body);font-style:normal;background:var(--lime);color:var(--on-accent);}
+  .ap-melh:hover{border-color:var(--accent-2);transform:translateY(-1px);}
+  .ap-melh:focus-visible{outline:none;box-shadow:0 0 0 4px var(--accent-glow);}
+  .ap-melh.on{border-color:var(--accent-2);box-shadow:0 0 0 3px var(--accent-glow);}
+  .ap-papeis-nota{margin:2px 0 0;font-size:13px;line-height:1.5;color:var(--text-dim);}
+  .ap-papeis-nota b{color:var(--text);}
+  @media (prefers-reduced-motion:reduce){.ap-melh{transition:none;}.ap-melh:hover{transform:none;}}
+  /* 1.108.0: documentação longa - a caixa cresce */
+  .ap-campo textarea.longo{min-height:340px;}
 </style>
 <style id="dia-tema-css">
   /* Tema claro com mais contraste (21/10/2026): fundo levemente lilás para os cartões brancos
@@ -475,9 +493,11 @@
         <div class="ap-tipos-app" id="ap-tipos-app" role="radiogroup" aria-label="Tipo de app"></div>
         <div class="ap-ideias" id="ap-ideias"></div>
         <label class="ap-campo"><span>Nome da app <small>(opcional)</small></span><input id="ap-nome" maxlength="80" placeholder="Ex: Gestão da minha loja"></label>
-        <label class="ap-campo"><span>O que a app deve fazer</span>
-          <textarea id="ap-desc" maxlength="6000" data-voz placeholder="Ex: Quero registar os clientes, os produtos com preço e stock, e as vendas de cada dia com M-Pesa e e-Mola. Os funcionários registam as vendas; só eu vejo os relatórios."></textarea>
-          <span class="ap-conta"><span id="ap-conta">0</span>&nbsp;/ 6000</span>
+        <label class="ap-campo"><span>O que a app deve fazer <small>(podes colar a tua documentação completa)</small></span>
+          <textarea id="ap-desc" maxlength="100000" data-voz placeholder="Ex: Quero registar os clientes, os produtos com preço e stock, e as vendas de cada dia com M-Pesa e e-Mola. Os funcionários registam as vendas; só eu vejo os relatórios.
+
+Tens documentação? Cola-a aqui toda: regras, processos, tabelas, preços, perguntas. A Daniel IA lê tudo antes de criar."></textarea>
+          <span class="ap-conta"><span id="ap-conta">0</span>&nbsp;/ 100 000</span>
         </label>
         <div id="ap-modelo-criar"></div>
         <div class="ap-rodape">
@@ -528,10 +548,14 @@
     </div>
 
     <div class="ap-tab-corpo" data-tab="mudar">
-      <section class="ap-cartao">
+      <section class="ap-cartao ap-melhorias" id="ap-melhorias" hidden aria-labelledby="ap-melh-tit">
+        <div class="ap-melh-cab"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z"/></svg><h2 id="ap-melh-tit">Fica ainda melhor com</h2></div>
+        <div class="ap-melh-lista" id="ap-melh-lista"></div>
+      </section>
+      <section class="ap-cartao" id="ap-mudar-cartao">
         <h2>O que queres mudar?</h2>
         <p class="sub">Escreve como falarias com um programador. A IA muda as tabelas e os ecrãs; nada do que já foi registado se perde.</p>
-        <label class="ap-campo"><span class="sr-only" style="position:absolute;left:-9999px">Pedido</span><textarea id="ap-pedido" maxlength="4000" data-voz placeholder="Ex: Junta o NUIT aos clientes e mostra no Painel o total vendido por M-Pesa."></textarea></label>
+        <label class="ap-campo"><span class="sr-only" style="position:absolute;left:-9999px">Pedido</span><textarea id="ap-pedido" maxlength="100000" data-voz placeholder="Ex: Junta o NUIT aos clientes e mostra no Painel o total vendido por M-Pesa."></textarea></label>
         <div id="ap-modelo-mudar"></div>
         <div class="ap-rodape"><small>Cada mudança cria uma versão nova. Demora alguns minutos.</small>
           <button type="button" class="btn-pri" id="ap-mudar-btn"><span>Mudar a app</span></button></div>
@@ -556,9 +580,10 @@
         <div class="ap-linha">
           <label class="ap-campo"><span>Email</span><input id="ap-p-email" type="email" maxlength="160" placeholder="nome@exemplo.co.mz"></label>
           <label class="ap-campo"><span>Nome</span><input id="ap-p-nome" maxlength="120" placeholder="Ex: Joana"></label>
-          <label class="ap-campo" style="flex:0 1 150px"><span>Papel</span><select id="ap-p-papel"><option value="membro">Membro</option><option value="admin">Admin</option></select></label>
+          <label class="ap-campo" style="flex:0 1 170px"><span>Papel</span><select id="ap-p-papel"><option value="membro">Membro</option><option value="admin">Admin</option></select></label>
           <button type="button" class="btn-pri" id="ap-p-juntar" style="min-height:47px">Juntar</button>
         </div>
+        <p class="ap-papeis-nota" id="ap-papeis-nota" hidden></p>
         <div class="ap-msg" id="ap-p-msg" style="margin-top:10px"></div>
       </section>
       <section class="ap-cartao"><h2>Quem pode entrar</h2><div id="ap-pessoas"></div></section>
@@ -736,7 +761,7 @@
     $('ap-desc').value = x.d; contar(); $('ap-desc').focus();
     if (!$('ap-nome').value) $('ap-nome').placeholder = 'Ex: ' + x.t;
   });
-  function contar(){ $('ap-conta').textContent = $('ap-desc').value.length; }
+  function contar(){ var n = $('ap-desc').value.length; $('ap-conta').textContent = n.toLocaleString('pt-PT'); $('ap-desc').classList.toggle('longo', n > 1500); }
   $('ap-desc').addEventListener('input', contar);
 
   function chipEstado(a){
@@ -790,7 +815,7 @@
   function rota(){
     parar();
     var m = /app=(a[0-9a-f]{16})/.exec(location.hash);
-    if (m) { mostrar('ap-inicio', false); mostrar('ap-detalhe', true); abrir(m[1]); window.scrollTo(0, 0); }
+    if (m) { mostrar('ap-carregar', false); mostrar('ap-inicio', false); mostrar('ap-detalhe', true); abrir(m[1]); window.scrollTo(0, 0); }
     else { mostrar('ap-detalhe', false); carregarLista(); }
   }
 
@@ -815,7 +840,24 @@
       $('ap-apagar-nome').placeholder = info.nome || '';
     });
   }
+  // 1.107.0: o que a Daniel IA sugere para a versão seguinte (um toque põe o pedido pronto a mandar)
+  function desenharMelhorias(e){
+    var m = (e && e.versao && e.estado !== 'a trabalhar' && Array.isArray(e.melhorias)) ? e.melhorias : [];
+    mostrar('ap-melhorias', m.length > 0);
+    $('ap-melh-lista').innerHTML = m.map(function(x, i){
+      return '<button type="button" class="ap-melh" data-melh="' + i + '"><b>' + esc(x.titulo) + '</b>' + (x.porque ? '<span>' + esc(x.porque) + '</span>' : '') + '<i aria-hidden="true">+</i></button>';
+    }).join('');
+  }
+  $('ap-melh-lista').addEventListener('click', function(ev){
+    var b = ev.target.closest('[data-melh]'); if (!b || !estadoAct || !estadoAct.melhorias) return;
+    var x = estadoAct.melhorias[Number(b.getAttribute('data-melh'))]; if (!x) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.ap-melh'), function(y){ y.classList.toggle('on', y === b); });
+    var t = $('ap-pedido'); t.value = x.pedido; t.dispatchEvent(new Event('input'));
+    $('ap-mudar-cartao').scrollIntoView({ block: 'center', behavior: 'smooth' });
+    setTimeout(function(){ try { t.focus({ preventScroll: true }); } catch (er) { t.focus(); } }, 250);
+  });
   function desenharEstado(e){
+    desenharMelhorias(e);
     var url = e.url_curta || e.url || '';
     $('ap-d-versao').textContent = e.versao ? '· VERSÃO ' + e.versao : '';
     mostrar('ap-d-link-caixa', !!url); mostrar('ap-d-abrir', !!url); mostrar('ap-d-exportar', !!e.versao);
@@ -848,7 +890,7 @@
       if (rep) rep.addEventListener('click', function(){
         rep.disabled = true;
         var mod = MODELOS_UI[e.modelo] ? e.modelo : 'sonnet';
-        var p = e.modo === 'mudar' ? post('/app-mudar', { app_id: actual, pedido: e.pedido, modelo: mod }) : post('/app-gerar', { app_id: actual, descricao: e.pedido, modelo: mod });
+        var p = e.modo === 'mudar' ? post('/app-mudar', { app_id: actual, pedido: e.pedido, modelo: mod, repetir: true }) : post('/app-gerar', { app_id: actual, descricao: e.pedido, modelo: mod, repetir: true });   // 1.108.0: o servidor usa o pedido completo
         p.then(function(r){ if (r.status !== 'success') { rep.disabled = false; msgErro('ap-d-erro', r); $('ap-d-erro').className = 'ap-nota erro'; return; } mostrar('ap-d-erro', false); abrir(actual); });
       });
     }
@@ -898,7 +940,7 @@
       c.innerHTML = '<div class="ap-ext-ligada"><span class="ap-chip ok">Ligada</span><code>' + esc(g.anfitriao) + ' / ' + esc(g.base) + (g.esquema !== 'public' ? ' · ' + esc(g.esquema) : '') + '</code><span class="ap-chip' + (g.modo === 'ler' ? '' : ' mod') + '">' + (g.modo === 'ler' ? 'Só ler' : 'Ler e escrever') + '</span></div>' +
         '<div class="ap-ext-tabs">' + g.tabelas.map(function(t){ return '<span class="ap-ext-tab">' + IC_BD + '<b>' + esc(t.rotulo) + '</b><small>' + esc(t.nome) + (t.vista ? ' · vista' : (!t.chave ? ' · sem chave' : '')) + '</small></span>'; }).join('') + '</div>' +
         (estadoAct && estadoAct.versao ? '<p class="ap-ext-dica">Para usar estas tabelas noutros ecrãs, pede em <b>Mudar com IA</b> (ex: "Mostra a lista de clientes da base externa com pesquisa").</p>'
-          : '<div class="ap-ext-gerar"><h3>Agora cria a app por cima destes dados</h3><label class="ap-campo"><span>O que a app deve fazer</span><textarea id="ap-ext-desc" maxlength="6000" data-voz placeholder="Ex: Quero ver os produtos com stock baixo, registar vendas para os clientes que já tenho e um painel com o total do dia."></textarea></label><div id="ap-modelo-ext"></div><div class="ap-rodape"><small>A IA usa as tuas tabelas tal como estão e só cria tabelas novas para o que faltar.</small><button type="button" class="btn-pri" id="ap-ext-gerar"><span>Criar a app</span></button></div><div class="ap-msg" id="ap-ext-gerar-msg"></div></div>') +
+          : '<div class="ap-ext-gerar"><h3>Agora cria a app por cima destes dados</h3><label class="ap-campo"><span>O que a app deve fazer</span><textarea id="ap-ext-desc" maxlength="100000" data-voz placeholder="Ex: Quero ver os produtos com stock baixo, registar vendas para os clientes que já tenho e um painel com o total do dia."></textarea></label><div id="ap-modelo-ext"></div><div class="ap-rodape"><small>A IA usa as tuas tabelas tal como estão e só cria tabelas novas para o que faltar.</small><button type="button" class="btn-pri" id="ap-ext-gerar"><span>Criar a app</span></button></div><div class="ap-msg" id="ap-ext-gerar-msg"></div></div>') +
         '<div class="ap-ext-accoes"><button type="button" class="btn-sec btn-peq" id="ap-ext-mudar">Mudar ligação ou tabelas</button><button type="button" class="btn-sec btn-peq btn-perigo" id="ap-ext-desligar">Desligar</button></div><div class="ap-msg" id="ap-ext-msg"></div>';
       if ($('ap-modelo-ext')) seletorModelo('ap-modelo-ext', 'ext');
       return;
@@ -988,9 +1030,17 @@
   function carregarPessoas(){
     post('/app-contas', { app_id: actual, accao: 'listar' }).then(function(r){
       var c = (r.response && r.response.contas) || [];
+      // 1.107.0: os papéis próprios da app (professor, encarregado...) além de membro e admin
+      var proprios = (r.response && r.response.papeis) || [];
+      var papeis = [{ nome: 'membro', rotulo: 'Membro' }].concat(proprios, [{ nome: 'admin', rotulo: 'Admin' }]);
+      var opcoes = function(sel){ return papeis.map(function(x){ return '<option value="' + esc(x.nome) + '"' + (x.nome === sel ? ' selected' : '') + '>' + esc(x.rotulo || x.nome) + '</option>'; }).join(''); };
+      var novo = $('ap-p-papel'), antes = novo.value;
+      novo.innerHTML = opcoes(papeis.some(function(x){ return x.nome === antes; }) && (antes !== 'membro' || !proprios.length) ? antes : (proprios.length ? proprios[0].nome : 'membro'));
+      $('ap-papeis-nota').innerHTML = proprios.length ? 'Papéis desta app: ' + proprios.map(function(x){ return '<b>' + esc(x.rotulo) + '</b>' + (x.descricao ? ' <span>(' + esc(x.descricao) + ')</span>' : ''); }).join(', ') + '. Cada pessoa só vê o que é do seu papel.' : '';
+      mostrar('ap-papeis-nota', proprios.length > 0);
       $('ap-pessoas').innerHTML = c.length ? c.map(function(p){
         return '<div class="ap-pessoa" data-email="' + esc(p.email) + '" data-id="' + esc(p.id) + '"><div style="min-width:0"><b>' + esc(p.nome || p.email) + '</b><span>' + esc(p.email) + (p.ultimo_acesso ? ' · entrou a ' + esc(quando(p.ultimo_acesso)) : ' · ainda não entrou') + '</span></div>' +
-          '<select data-papel aria-label="Papel"><option value="membro"' + (p.papel === 'membro' ? ' selected' : '') + '>Membro</option><option value="admin"' + (p.papel === 'admin' ? ' selected' : '') + '>Admin</option></select>' +
+          '<select data-papel aria-label="Papel">' + opcoes(p.papel) + (papeis.some(function(x){ return x.nome === p.papel; }) ? '' : '<option value="' + esc(p.papel) + '" selected>' + esc(p.papel) + '</option>') + '</select>' +
           '<button type="button" class="btn-sec btn-peq" data-activo="' + (p.activo ? '0' : '1') + '">' + (p.activo ? 'Bloquear' : 'Desbloquear') + '</button>' +
           '<button type="button" class="btn-sec btn-peq btn-perigo" data-remover>Remover</button></div>';
       }).join('') : '<div class="ap-vazio" style="padding:20px">Ainda ninguém. Junta a primeira pessoa acima.</div>';
