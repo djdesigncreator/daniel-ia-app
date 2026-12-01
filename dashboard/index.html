@@ -2506,6 +2506,19 @@ btnContactoGuardar.addEventListener('click', function(){
   .pn-rapido a b{font:700 14px var(--font-body,"Manrope",sans-serif);letter-spacing:0;flex:1 1 auto;}
   .pn-rapido a i{font-style:normal;font:700 15px var(--font-body,"Manrope",sans-serif);color:rgba(255,255,255,.45);transition:color .15s,transform .15s;}
   .pn-rapido a:hover i{color:#B4F02B;transform:translateX(3px);}
+  /* 1.109.0: país do negócio (Moçambique / Brasil) */
+  .pn-pais{display:flex;align-items:center;gap:10px;width:100%;margin-bottom:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:transparent;color:var(--text);cursor:pointer;text-align:left;font-family:var(--font-body,"Manrope",sans-serif);}
+  .pn-pais-ic{flex:0 0 30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--tint-a,rgba(137,200,4,.12));color:var(--accent-2);}
+  .pn-pais-ic svg{width:16px;height:16px;}
+  .pn-pais small{display:block;font:600 10.5px/1.2 var(--font-body,"Manrope",sans-serif);color:var(--text-dim);}
+  .pn-pais b{display:block;font:800 13px/1.3 var(--font-body,"Manrope",sans-serif);}
+  .pn-pais i{margin-left:auto;font:800 11.5px var(--font-body,"Manrope",sans-serif);font-style:normal;color:var(--accent-2);}
+  body.pn-ok .pn-lat .pn-pais{border-color:rgba(255,255,255,.12);color:#fff;} body.pn-ok .pn-lat .pn-pais small{color:rgba(255,255,255,.6);} body.pn-ok .pn-lat .pn-pais i{color:#B4F02B;} body.pn-ok .pn-lat .pn-pais-ic{background:rgba(180,240,43,.14);color:#B4F02B;}
+  .pn-pais-aviso{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 18px;padding:14px 16px;border-radius:16px;border:1px solid color-mix(in srgb,var(--accent-2) 35%,var(--border));background:color-mix(in srgb,var(--accent-2) 7%,var(--card));font:600 13.5px/1.5 var(--font-body,"Manrope",sans-serif);color:var(--text);}
+  .pn-pais-aviso b{font-weight:800;}
+  .pn-pais-aviso span{flex:1 1 260px;min-width:0;}
+  .pn-pais-aviso button{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:8px 14px;font:800 12.5px var(--font-body,"Manrope",sans-serif);cursor:pointer;}
+  .pn-pais-aviso button.pri{background:var(--lime,#89C804);border-color:transparent;color:#1A0626;}
 </style>
 <aside class="pn-lat" id="pn-lat" aria-label="Menu principal">
   <a class="pn-marca" href="/dashboard/" id="pn-marca" aria-label="Daniel IA - painel"></a>
@@ -2534,6 +2547,7 @@ btnContactoGuardar.addEventListener('click', function(){
     <a href="/comunidade/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.5A6 6 0 0 1 21.5 20"/></svg>Comunidade</a>
   </nav>
   <div class="pn-pe">
+    <button type="button" class="pn-pais" id="pn-pais" hidden aria-haspopup="true"><span class="pn-pais-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><span><small>País do negócio</small><b id="pn-pais-nome">-</b></span><i aria-hidden="true">Mudar</i></button>
     <div class="pn-plano">
       <div class="pn-plano-topo"><span id="pn-plano">Plano</span><a href="/planos/">Mudar</a></div>
       <div class="pn-plano-barra"><i id="pn-plano-barra"></i></div>
@@ -2654,6 +2668,55 @@ btnContactoGuardar.addEventListener('click', function(){
     window.renderSites = function(sites){ var r = original.apply(this, arguments); try { arrumar(sites || []); } catch (e) {} return r; };
   }
   arrumar([]);
+})();
+</script>
+<script id="pn-pais-script">
+// 1.109.0: o país do negócio decide como a IA cria (Brasil: português do Brasil, R$, Pix, +55, CPF/CNPJ; Moçambique: MZN, M-Pesa, +258, NUIT)
+(function(){
+  if (typeof OWNER === 'undefined' || !OWNER || typeof CONTAINER_URL === 'undefined') return;
+  var NOMES = { MZ: 'Moçambique', BR: 'Brasil' };
+  var ZONAS_BR = /^America\/(Sao_Paulo|Bahia|Fortaleza|Recife|Maceio|Belem|Manaus|Cuiaba|Campo_Grande|Porto_Velho|Boa_Vista|Rio_Branco|Noronha|Araguaina|Santarem|Eirunepe)$/;
+  function sugestao(){
+    var zona = ''; try { zona = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    var linguas = (navigator.languages || [navigator.language || '']).join(',').toLowerCase();
+    if (ZONAS_BR.test(zona) || /(^|,)pt-br/.test(linguas)) return 'BR';
+    if (zona === 'Africa/Maputo' || /(^|,)pt-mz/.test(linguas)) return 'MZ';
+    return '';
+  }
+  function guardarLocal(p){ try { localStorage.setItem('daniel_pais', p); } catch (e) {} }
+  function pedir(corpo){ return fetch(CONTAINER_URL + '/conta-pais', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ owner: OWNER }, corpo)) }).then(function(r){ return r.json(); }); }
+  var botao = document.getElementById('pn-pais'), aviso = null;
+  function mostrar(p){
+    guardarLocal(p);
+    if (botao) { document.getElementById('pn-pais-nome').textContent = NOMES[p] || p; botao.hidden = false; }
+  }
+  function mudar(p){ return pedir({ pais: p }).then(function(r){ if (r && r.status === 'success') { mostrar(r.response.pais); try { window.dispatchEvent(new CustomEvent('daniel-pais', { detail: { pais: r.response.pais } })); } catch (e) {} } return r; }); }
+  function avisar(p){
+    var main = document.getElementById('pn-conteudo') || document.querySelector('.main'); if (!main || aviso) return;
+    var outro = p === 'BR' ? 'MZ' : 'BR';
+    aviso = document.createElement('div'); aviso.className = 'pn-pais-aviso'; aviso.setAttribute('role', 'status');
+    aviso.innerHTML = '<span>As tuas criações vão sair a pensar no <b>' + NOMES[p] + '</b>' + (p === 'BR' ? ': português do Brasil, preços em R$, Pix, telefone +55 e CPF/CNPJ.' : ': meticais, M-Pesa e e-Mola, telefone +258 e NUIT.') + '</span>' +
+      '<button type="button" class="pri" data-ok>Está certo</button><button type="button" data-outro>O meu negócio é em ' + NOMES[outro] + '</button>';
+    main.insertBefore(aviso, main.firstChild);
+    aviso.addEventListener('click', function(e){
+      var b = e.target.closest('button'); if (!b) return;
+      try { localStorage.setItem('daniel_pais_visto', '1'); } catch (er) {}
+      if (b.hasAttribute('data-outro')) mudar(outro);
+      aviso.remove(); aviso = null;
+    });
+  }
+  if (botao) botao.addEventListener('click', function(){
+    var actual = (function(){ try { return localStorage.getItem('daniel_pais') || 'MZ'; } catch (e) { return 'MZ'; } })();
+    aviso = null; var velho = document.querySelector('.pn-pais-aviso'); if (velho) velho.remove();
+    avisar(actual);
+  });
+  var s = sugestao();
+  pedir(s ? { sugestao: s } : {}).then(function(r){
+    if (!r || r.status !== 'success') return;
+    mostrar(r.response.pais);
+    var visto = false; try { visto = localStorage.getItem('daniel_pais_visto') === '1'; } catch (e) {}
+    if (!visto && (r.response.pais === 'BR' || s === 'BR')) avisar(r.response.pais);
+  }).catch(function(){});
 })();
 </script>
 

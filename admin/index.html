@@ -3155,7 +3155,7 @@
       var x = r.response.resumo || {}, l = r.response.apps || [];
       var IA = IC && IC.apps ? IC.apps : '';
       $('ap-kpis').innerHTML = kpi('', 'Apps criadas', num(x.total), num(x.semana) + ' nos últimos 7 dias') + kpi('', 'No ar', num(x.no_ar), num(x.a_trabalhar) + ' a ser criadas agora') +
-        kpi('', 'Donos', num(x.donos), 'pessoas com pelo menos 1 app') + kpi('', 'Tokens descontados', num(x.tokens), (x.erro ? num(x.erro) + ' com erro · ' : '') + num(x.opus) + ' feitas com Opus');
+        kpi('', 'Donos', num(x.donos), 'pessoas com pelo menos 1 app') + kpi('', 'Tokens descontados', num(x.tokens), (x.erro ? num(x.erro) + ' com erro · ' : '') + num(x.opus) + ' feitas com a Daniel X');
       if ($('badge-apps')) $('badge-apps').textContent = x.a_trabalhar ? x.a_trabalhar : '';
       $('ap-contagem').textContent = num(r.response.total) + (r.response.total === 1 ? ' app' : ' apps');
       if (!l.length) { $('ap-tabela').innerHTML = '<div class="vazio">Nenhuma app encontrada.</div>'; return; }
@@ -3164,7 +3164,7 @@
           return '<tr><td class="pessoa"><b>' + esc(a.nome) + '</b><span>' + a.tabelas + (a.tabelas === 1 ? ' tabela' : ' tabelas') + '</span></td>'
             + '<td><a href="#" data-dono-app="' + esc(a.dono_id) + '">' + esc(a.dono_email || a.dono_nome || a.dono_id) + '</a></td>'
             + '<td class="dim">' + esc(TIPO_APP[a.tipo] || '—') + '</td><td>' + pillApp(a) + '</td><td class="dim">' + (a.versao_app ? 'v' + a.versao_app : '—') + '</td>'
-            + '<td class="dim">' + (a.modelo === 'opus' ? 'Opus' : (a.modelo === 'sonnet' ? 'Sonnet' : '—')) + '</td><td class="dim">' + (a.descontados ? num(a.descontados) : '—') + '</td>'
+            + '<td class="dim">' + (a.modelo === 'opus' ? 'Daniel X' : (a.modelo === 'sonnet' ? 'Daniel Y' : '—')) + '</td><td class="dim">' + (a.descontados ? num(a.descontados) : '—') + '</td>'
             + '<td class="dim">' + esc(data(a.criado)) + '</td><td><div class="s-accoes">' + (a.url ? '<a href="' + esc(a.url_curta || a.url) + '" target="_blank" rel="noopener">Abrir</a>' : '') + '</div></td></tr>';
         }).join('') + '</tbody></table>';
       Array.prototype.forEach.call(document.querySelectorAll('[data-dono-app]'), function(el){ el.addEventListener('click', function(e){ e.preventDefault(); abrirUtilizador(el.getAttribute('data-dono-app')); }); });
