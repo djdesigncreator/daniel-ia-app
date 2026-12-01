@@ -1051,9 +1051,11 @@
       </div>
       <div class="hint">É o idioma que os teus clientes vão ver no site. Podes escrever a descrição em português.</div>
 
-      <label for="f-prompt">Descreve o que queres</label>
-      <textarea id="f-prompt" placeholder="Ex: Uma padaria artesanal em Maputo, com secção de produtos, sobre nós e contacto. Tom acolhedor, cores quentes." maxlength="5000"></textarea>
-      <div class="char-count"><span id="f-prompt-count">0</span>/5000</div>
+      <label for="f-prompt">Descreve o que queres <small style="font-weight:500;opacity:.7">(podes colar a tua documentação completa)</small></label>
+      <textarea id="f-prompt" placeholder="Ex: Uma padaria artesanal em Maputo, com secção de produtos, sobre nós e contacto. Tom acolhedor, cores quentes.
+
+Tens documentação (menu, preços, serviços, textos)? Cola-a aqui toda: a Daniel IA lê tudo." maxlength="100000"></textarea>
+      <div class="char-count"><span id="f-prompt-count">0</span> / 100 000</div>
 
       <div class="ref-bloco" id="ref-bloco">
         <div class="ref-cab">
@@ -1478,7 +1480,9 @@ document.getElementById('btn-dashboard-erro').addEventListener('click', function
 // ---- Contador de caracteres do prompt ----
 var campoPrompt = document.getElementById('f-prompt');
 campoPrompt.addEventListener('input', function(){
-  document.getElementById('f-prompt-count').textContent = campoPrompt.value.length;
+  var n = campoPrompt.value.length;
+  document.getElementById('f-prompt-count').textContent = n.toLocaleString('pt-PT');
+  campoPrompt.style.minHeight = n > 1500 ? '340px' : '';
 });
 
 // ---- Tipo de projecto (cartões) ----
