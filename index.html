@@ -336,6 +336,13 @@
     :root[data-theme="light"]{--text-dim:#2E2140;--border:#8F80A3;}
   }
 </style>
+<style id="em-estilo">
+  /* 1.110.0: entrar / criar conta - só o essencial */
+  .bg-grid{display:none!important;}
+  .card h1{margin-bottom:22px!important;}
+  .dck-rodape a:nth-of-type(n+3){display:none;}
+  .dck-rodape{opacity:.75;}
+</style>
 </head>
 <body>
 
@@ -357,7 +364,6 @@
     <!-- LOGIN -->
     <div class="view active" id="view-login">
       <h1>Entrar</h1>
-      <p class="sub">Acede à tua conta para continuar a criar.</p>
 
       <label for="li-email">Email</label>
       <input type="email" id="li-email" placeholder="o-teu-email@exemplo.com" autocomplete="email">
@@ -378,7 +384,6 @@
     <!-- SIGNUP -->
     <div class="view" id="view-signup">
       <h1>Criar conta</h1>
-      <p class="sub">Do prompt ao lucro — começa agora.</p>
 
       <label for="su-nome">Nome</label>
       <input type="text" id="su-nome" placeholder="O teu nome" autocomplete="name">

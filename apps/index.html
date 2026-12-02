@@ -483,7 +483,7 @@
         <ul class="ap-bloq-lista">
           <li>Gestão de vendas, stock e clientes</li>
           <li>Escolas, reservas, entregas, obras</li>
-          <li>Escolhes a versão: Daniel Y (rápida) ou Daniel X (a mais avançada)</li>
+          <li>Escolhes a versão: Daniel Flash (rápida) ou Daniel Max (a mais avançada)</li>
         </ul>
         <a class="btn-pri" href="/planos/"><span>Ver os planos</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
       </section>
@@ -628,7 +628,7 @@ Tens documentação? Cola-a aqui toda: regras, processos, tabelas, preços, perg
   // ======================================================
   // Apps (1.99.2): criar uma app com base de dados a partir de uma descrição, mudá-la por conversa,
   // ver as tabelas, gerir quem entra e as definições.
-  // 1.100.0: escolha da versão (Daniel Y por omissão, Daniel X à escolha) com o gasto de tokens à vista;
+  // 1.100.0: escolha da versão (Daniel Flash por omissão, Daniel Max à escolha) com o gasto de tokens à vista;
   // no plano Free a página abre, mas criar e mudar pedem um plano pago.
   // ======================================================
   var CONTAINER_URL = 'https://mc-8oxfde5o71.bunny.run';
@@ -669,9 +669,9 @@ Tens documentação? Cola-a aqui toda: regras, processos, tabelas, preços, perg
   // ---------- modelo de IA (1.100.0) ----------
   var ctx = { carregado: false, pode_criar: true, motivo: '', modelos: [], saldo: null, estimativa: null };
   var MODELOS_UI = {
-    // 1.109.0: as versões da Daniel IA (os nomes dos modelos por baixo não aparecem)
-    sonnet: { nome: 'Daniel Y', curto: 'Daniel Y', selo: 'Rápida', desc: 'Rápida e económica. Chega para a maioria das apps: vendas, stock, reservas, entregas, quizzes.' },
-    opus: { nome: 'Daniel X', curto: 'Daniel X', selo: 'A mais avançada', desc: 'Pensa mais fundo. Para sistemas grandes: escolas, clínicas, muitas tabelas, papéis e relatórios, documentação longa.' }
+    // 1.109.0: as versões da Daniel IA (Flash = rápida, Max = a mais avançada; os nomes dos modelos por baixo não aparecem)
+    sonnet: { nome: 'Daniel Flash', curto: 'Flash', selo: 'Rápida', desc: 'Rápida e económica. Chega para a maioria das apps: vendas, stock, reservas, entregas, quizzes.' },
+    opus: { nome: 'Daniel Max', curto: 'Max', selo: 'A mais avançada', desc: 'Pensa mais fundo. Para sistemas grandes: escolas, clínicas, muitas tabelas, papéis e relatórios, documentação longa.' }
   };
   function milhares(n){ return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'); }
   function fatorOpus(){ var o = (ctx.modelos || []).filter(function(m){ return m.id === 'opus'; })[0]; return (o && o.fator) || 2; }
@@ -697,8 +697,8 @@ Tens documentação? Cola-a aqui toda: regras, processos, tabelas, preços, perg
     var f = fatorOpus();
     Array.prototype.forEach.call(c.querySelectorAll('[data-gasto="opus"]'), function(x){ x.textContent = 'Gasta cerca de ' + fatorTxt(f) + '× os tokens'; });
     var m = modeloEscolhido(tipo), est = ctx.estimativa && ctx.estimativa[tipo], saldo = ctx.saldo, oque = tipo === 'criar' ? 'uma app nova' : 'uma mudança', partes = [];
-    if (m === 'opus') partes.push('<b>A Daniel X gasta bastante mais.</b> Pensa mais fundo, mas consome cerca de ' + fatorTxt(f) + '× os tokens da Daniel Y' + (est ? ': ' + oque + ' fica em ≈\u00a0' + milhares(est.opus) + ' tokens, em vez de ≈\u00a0' + milhares(est.sonnet) + '.' : '.'));
-    else partes.push(est ? 'Com a Daniel Y, ' + oque + ' gasta normalmente ≈\u00a0<b>' + milhares(est.sonnet) + ' tokens</b>.' : 'A Daniel Y é a versão rápida e a mais económica em tokens.');
+    if (m === 'opus') partes.push('<b>A Daniel Max gasta bastante mais.</b> Pensa mais fundo, mas consome cerca de ' + fatorTxt(f) + '× os tokens da Daniel Flash' + (est ? ': ' + oque + ' fica em ≈\u00a0' + milhares(est.opus) + ' tokens, em vez de ≈\u00a0' + milhares(est.sonnet) + '.' : '.'));
+    else partes.push(est ? 'Com a Daniel Flash, ' + oque + ' gasta normalmente ≈\u00a0<b>' + milhares(est.sonnet) + ' tokens</b>.' : 'A Daniel Flash é a versão rápida e a mais económica em tokens.');
     if (saldo) partes.push('Tens <b>' + milhares(saldo.livres) + ' tokens</b> livres.' + (est && saldo.livres < est[m] ? ' Podem não chegar: <a href="/planos/#recarregar">recarrega tokens</a> antes de começar.' : ''));
     partes.push('No fim vês quanto gastou.');
     var n = c.querySelector('.ap-mod-nota'); n.className = 'ap-mod-nota' + (m === 'opus' ? ' aviso' : ''); n.innerHTML = partes.join(' ');
