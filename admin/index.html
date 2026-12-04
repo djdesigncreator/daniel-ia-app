@@ -847,6 +847,16 @@
     <!-- PAGAMENTOS -->
     <section class="seccao" id="sec-pagamentos">
       <div class="cab"><div><h1>Pagamentos</h1><p>Assinaturas dos planos e encomendas das lojas.</p></div><button type="button" class="btn-sec" data-actualizar="pagamentos">Actualizar</button></div>
+      <div class="cartao aop-cartao" id="aop-cartao">
+        <h3>Planos pagos a partir de Angola <span id="aop-pill"></span></h3>
+        <p class="sub">Na página Planos, quem está em Angola carrega em "Pagar a partir de Angola" e paga em kwanzas na página da Kikolo Online (Multicaixa Express ou Referência), dentro da Daniel IA. A Kikolo avisa o servidor pelo webhook e o plano entra sozinho na conta com o <b>mesmo email</b>. O que não fica claro aparece aqui em baixo para aplicares à mão.</p>
+        <label class="aop-liga"><input type="checkbox" id="aop-activo"> Mostrar "Pagar a partir de Angola" na página Planos</label>
+        <div class="aop-grelha" id="aop-planos"></div>
+        <div class="linha-accoes"><button type="button" class="btn-pri" id="aop-guardar">Guardar links e preços</button><button type="button" class="btn-sec" id="aop-actualizar">Actualizar</button><span class="msg" id="aop-msg"></span></div>
+        <p class="dim" id="aop-resumo" style="font-size:13px;margin:12px 0 0"></p>
+        <h4 style="margin:16px 0 4px">Avisos de pagamento</h4>
+        <div id="aop-avisos"><div class="dim" style="padding:6px 2px">A carregar...</div></div>
+      </div>
       <div class="cartao" style="margin-bottom:14px;border-left:5px solid #28AF8F" id="pgl-cartao">
         <h3>Pagamentos online das lojas dos clientes <span id="pgl-pill"></span></h3>
         <p class="sub">Parceria PaySuite: cada cliente passa a precisar da sua própria conta na PaySuite. Enquanto estiverem suspensos, as lojas, páginas de venda, marcações e cursos dos clientes não cobram online (recebem a encomenda e o cliente combina o pagamento com o dono). Os pagamentos da Daniel IA (planos, recargas, domínios) e os levantamentos do saldo antigo não mudam.</p>
@@ -1183,7 +1193,7 @@
       </div>
       <div class="cartao ao-cartao" id="ao-cartao">
         <h3>Avisos de pagamento de Angola <span id="ao-pill"></span></h3>
-        <p class="sub">O endereço (webhook) que se dá ao parceiro de pagamentos de Angola: a cada pagamento ele avisa a Daniel IA aqui. <b>Por agora este endereço só recebe e guarda os avisos</b>: não marca nada como pago. Serve para vermos exactamente o que o parceiro envia antes de ligar a confirmação automática.</p>
+        <p class="sub">O endereço (webhook) que se dá ao parceiro de pagamentos de Angola: a cada pagamento ele avisa a Daniel IA aqui. Cada aviso fica guardado aqui tal como chegou. Os pagamentos de planos confirmados activam o plano sozinhos: vê o resultado em <b>Pagamentos → Planos pagos a partir de Angola</b>.</p>
         <div class="ao-endereco"><span class="dim">Endereço para dar ao parceiro</span><code id="ao-url" data-no-i18n></code><button type="button" class="btn-sec" id="ao-copiar">Copiar</button></div>
         <div id="ao-ajuda"></div>
         <div class="linha-accoes"><button type="button" class="btn-sec" id="ao-actualizar">Actualizar</button><button type="button" class="btn-sec" id="ao-limpar">Limpar a lista</button><span class="msg" id="ao-msg"></span></div>
@@ -3333,5 +3343,125 @@
   });
 })();</script>
 <script src="/suporte/cookies.js?v=1" defer></script>
+<style id="aop-estilo">
+  /* app 1.112: Pagamentos → planos pagos a partir de Angola */
+  .aop-cartao{margin-bottom:14px;}
+  .aop-liga{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;margin:6px 0 12px;cursor:pointer;}
+  .aop-liga input{width:18px;height:18px;accent-color:var(--text);}
+  .aop-grelha{display:grid;grid-template-columns:110px minmax(0,1fr) 130px;gap:8px 10px;align-items:center;}
+  .aop-grelha .cab{font-size:12px;color:var(--text-dim);font-weight:600;display:block;margin:0;}
+  .aop-grelha b{font-size:14px;}
+  .aop-grelha .inp{width:100%;box-sizing:border-box;}
+  .aop-sem{font-size:12px;color:var(--warning);}
+  .aop-aviso{border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-top:8px;}
+  .aop-topo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;}
+  .aop-topo .dim{font-size:12.5px;}
+  .aop-forma{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px;}
+  .aop-forma .inp{flex:1 1 220px;min-width:0;}
+  .aop-forma select{flex:0 0 auto;}
+  @media (max-width:640px){ .aop-grelha{grid-template-columns:1fr;} .aop-grelha .cab{display:none;} }
+</style>
+<script id="aop-script">
+// app 1.112: Pagamentos → Angola. Links da Kikolo Online e preços em Kz de cada plano,
+// e os avisos de pagamento: o que foi aplicado sozinho e o que a equipa aplica à mão.
+(function(){
+  'use strict';
+  var API = 'https://mc-8oxfde5o71.bunny.run';
+  var OWNER = '', TOKEN = '';
+  try { OWNER = localStorage.getItem('daniel_owner') || ''; TOKEN = localStorage.getItem('daniel_token') || ''; } catch (e) {}
+  function $(id){ return document.getElementById(id); }
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function msg(t, tipo){ var el = $('aop-msg'); el.className = 'msg' + (tipo ? ' ' + tipo : ''); el.textContent = t || ''; }
+  function quando(iso){ var d = new Date(iso); return isNaN(d.getTime()) ? '—' : d.toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  function post(rota, corpo){
+    corpo = corpo || {}; corpo.owner = OWNER; corpo.token = TOKEN;
+    return fetch(API + rota, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }).then(function(r){ return r.json(); });
+  }
+  var cartao = $('aop-cartao'); if (!cartao) return;
+  var estado = { d: null };
+
+  function pillResultado(r){
+    r = String(r || '');
+    var t = /^aplicado/.test(r) ? 'ok' : (/^(por aplicar|suspeito|erro)/.test(r) ? 'aviso' : '');
+    return '<span class="pill ' + t + '">' + esc(r || 'recebido') + '</span>';
+  }
+  function desenhar(d){
+    estado.d = d;
+    var w = d.webhook || {};
+    $('aop-pill').innerHTML = !w.configurado ? '<span class="pill aviso">' + (w.definida ? 'A chave do webhook não serve' : 'Falta a chave do webhook') + '</span>'
+      : (d.activo ? '<span class="pill ok">Ligado</span>' : '<span class="pill">Desligado</span>');
+    $('aop-activo').checked = !!d.activo;
+    var cfg = (d.config && d.config.planos) || {};
+    var h = '<span class="cab">Plano</span><span class="cab">Link de pagamento (Kikolo Online)</span><span class="cab">Preço em Kz</span>';
+    (d.planos || []).forEach(function(p){
+      var k = p.nome.trim().toLowerCase();
+      h += '<b data-no-i18n>' + esc(p.nome) + '</b>'
+        + '<input class="inp" data-aop-link="' + esc(k) + '" data-aop-nome="' + esc(p.nome) + '" value="' + esc(p.link || '') + '" placeholder="https://pay.kikoloonline.com/?p_id=..." data-no-i18n>'
+        + '<input class="inp" type="number" min="0" step="1" data-aop-kz="' + esc(k) + '" value="' + esc(p.preco_kz || '') + '" placeholder="Kz" data-no-i18n>';
+    });
+    $('aop-planos').innerHTML = h;
+    $('aop-resumo').textContent = (d.pendentes ? d.pendentes + (d.pendentes === 1 ? ' pagamento começado e ainda à espera.' : ' pagamentos começados e ainda à espera.') : 'Nenhum pagamento à espera.')
+      + ' ' + ((d.aplicados || []).length ? (d.aplicados || []).length + ' plano(s) activado(s) por Angola.' : '');
+    var opcoes = (d.planos || []).filter(function(p){ return p.link; }).map(function(p){ return '<option value="' + esc(p.plano_id) + '">' + esc(p.nome) + '</option>'; }).join('');
+    var l = d.avisos || [];
+    $('aop-avisos').innerHTML = l.length ? l.map(function(x){
+      var a = x.angola || {}, falta = /^(por aplicar|suspeito|não sei)/.test(String(x.resultado || ''));
+      var plano = (d.planos || []).filter(function(p){ return p.nome.trim().toLowerCase() === a.plano; })[0];
+      return '<div class="aop-aviso" data-id="' + esc(x.id) + '"><div class="aop-topo"><b>' + esc(quando(x.quando)) + '</b>' + pillResultado(x.resultado)
+        + (a.email ? '<span data-no-i18n>' + esc(a.email) + '</span>' : '')
+        + (plano ? '<span class="pill roxo">' + esc(plano.nome) + '</span>' : '')
+        + (a.valores && a.valores.length ? '<span class="dim" data-no-i18n>' + esc(a.valores[0]) + ' Kz</span>' : '')
+        + (a.ref ? '<span class="dim" data-no-i18n>ref. ' + esc(a.ref) + '</span>' : '') + '</div>'
+        + (falta && opcoes ? '<div class="aop-forma"><input class="inp" type="email" placeholder="Email da conta na Daniel IA" value="' + esc(a.email || '') + '" data-no-i18n>'
+          + '<select class="inp">' + opcoes + '</select><button type="button" class="btn-pri" data-aplicar>Aplicar o plano</button></div>' : '')
+        + '</div>';
+    }).join('') : '<div class="dim" style="padding:6px 2px">Ainda não chegou nenhum aviso de pagamento.</div>';
+    Array.prototype.forEach.call($('aop-avisos').querySelectorAll('.aop-aviso'), function(box){
+      var sel = box.querySelector('select'), x = l.filter(function(v){ return v.id === box.getAttribute('data-id'); })[0];
+      if (sel && x && x.angola && x.angola.plano) {
+        var p = (d.planos || []).filter(function(q){ return q.nome.trim().toLowerCase() === x.angola.plano; })[0];
+        if (p) sel.value = p.plano_id;
+      }
+    });
+  }
+  function carregar(corpo, ok){
+    return post('/admin-angola', corpo || {}).then(function(r){
+      if (r.status !== 'success') { msg(r.message || 'Não foi possível.', 'erro'); return r; }
+      desenhar(r.response); if (ok) ok(r); return r;
+    }).catch(function(){ msg('Não foi possível ligar ao servidor.', 'erro'); });
+  }
+  $('aop-actualizar').addEventListener('click', function(){ msg('A actualizar...'); carregar({}, function(){ msg('Actualizado.', 'ok'); }); });
+  $('aop-guardar').addEventListener('click', function(){
+    var planos = {};
+    Array.prototype.forEach.call(document.querySelectorAll('[data-aop-link]'), function(i){
+      var k = i.getAttribute('data-aop-link'), kz = document.querySelector('[data-aop-kz="' + k + '"]');
+      planos[k] = { nome: i.getAttribute('data-aop-nome'), link: i.value.trim(), preco_kz: kz ? Number(kz.value || 0) : 0 };
+    });
+    msg('A guardar...');
+    carregar({ config: { activo: $('aop-activo').checked, planos: planos } }, function(){ msg('Guardado. A página Planos já mostra os valores novos.', 'ok'); });
+  });
+  $('aop-activo').addEventListener('change', function(){
+    msg('A guardar...');
+    carregar({ config: { activo: this.checked } }, function(r){ msg(r.response.activo ? 'Ligado: a página Planos mostra "Pagar a partir de Angola".' : 'Desligado: a opção de Angola saiu da página Planos.', 'ok'); });
+  });
+  $('aop-avisos').addEventListener('click', function(e){
+    var b = e.target.closest('[data-aplicar]'); if (!b) return;
+    var box = b.closest('.aop-aviso'), email = box.querySelector('input').value.trim(), plano = box.querySelector('select').value;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg('Escreve o email da conta.', 'erro'); return; }
+    if (!b.__armado) { b.__armado = true; b.textContent = 'Confirmar: dar o plano a ' + email; setTimeout(function(){ if (b.__armado) { b.__armado = false; b.textContent = 'Aplicar o plano'; } }, 6000); return; }
+    b.__armado = false; b.disabled = true; b.textContent = 'A aplicar...';
+    post('/admin-angola', { aplicar: { aviso_id: box.getAttribute('data-id'), email: email, plano_id: plano } }).then(function(r){
+      if (r.status !== 'success') { b.disabled = false; b.textContent = 'Aplicar o plano'; msg(r.message || 'Não foi possível.', 'erro'); return; }
+      msg(r.message || 'Aplicado.', 'ok'); desenhar(r.response);
+    }).catch(function(){ b.disabled = false; b.textContent = 'Aplicar o plano'; msg('Não foi possível ligar ao servidor.', 'erro'); });
+  });
+  // carrega quando a secção Pagamentos aparece
+  var feito = false;
+  function talvez(){ if (feito || !cartao.offsetParent) return; feito = true; carregar(); }
+  if (window.IntersectionObserver) new IntersectionObserver(function(es){ if (es.some(function(x){ return x.isIntersecting; })) talvez(); }).observe(cartao);
+  setTimeout(talvez, 800);
+  Array.prototype.forEach.call(document.querySelectorAll('[data-actualizar="pagamentos"]'), function(b){ b.addEventListener('click', function(){ if (feito) carregar(); }); });
+})();
+</script>
 </body>
 </html>

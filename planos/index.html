@@ -1210,6 +1210,159 @@ carregarPacotes();
 })();</script>
 <script src="/suporte/whatsapp.js?v=1" data-mensagem="Olá! Preciso de ajuda com a minha conta na Daniel IA." defer></script>
 <script src="/suporte/cookies.js?v=1" data-rodape="1" defer></script>
+<style id="ao-estilo">
+  /* app 1.112: pagar os planos a partir de Angola (Kikolo Online, em kwanzas) */
+  .ao-faixa{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 0;padding:10px 14px;border-radius:10px;background:var(--bg-alt,#FAFAFA);font-size:13.5px;line-height:1.45;color:var(--text-dim);}
+  .ao-faixa b{color:var(--text);font-weight:700;}
+  .ao-faixa > span:last-child{flex:1 1 240px;min-width:0;}
+  .ao-bandeira{flex:0 0 22px;width:22px;height:15px;border-radius:3px;position:relative;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.12);background:linear-gradient(#CE1126 0 50%,#000 50% 100%);}
+  .ao-bandeira::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;background:#F9D616;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);}
+  .ao-preco{margin:2px 0 12px;font-size:12.5px;color:var(--text-dim);display:flex;align-items:center;gap:7px;}
+  .ao-preco .ao-bandeira{flex-basis:18px;width:18px;height:12px;}
+  .ao-opcao{margin:4px 0 2px;}
+  .ao-sep{display:flex;align-items:center;gap:10px;margin:6px 0 10px;font-size:12px;color:var(--text-dim);}
+  .ao-sep::before,.ao-sep::after{content:"";flex:1;height:1px;background:var(--border);}
+  .ao-btn{width:100%;display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--border);background:var(--card);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:background .12s,border-color .12s;}
+  .ao-btn:hover{background:var(--bg-alt,#FAFAFA);}
+  .ao-btn:disabled{opacity:.6;cursor:wait;}
+  .ao-btn .ao-txt{flex:1;min-width:0;}
+  .ao-btn b{display:block;font-size:14px;font-weight:700;}
+  .ao-btn small{display:block;font-size:12px;color:var(--text-dim);margin-top:1px;}
+  .ao-btn .ao-kz{font-weight:700;font-size:14px;white-space:nowrap;}
+  .ao-nota{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;background:var(--bg-alt,#FAFAFA);border-bottom:1px solid var(--border);font-size:13px;line-height:1.45;color:var(--text-dim);}
+  .ao-nota b{color:var(--text);font-weight:700;word-break:break-all;}
+  .ao-nota button{margin-left:auto;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:8px;padding:5px 10px;font:600 12.5px inherit;cursor:pointer;}
+</style>
+<script id="ao-script">
+// app 1.112: planos pagos a partir de Angola. A página da Kikolo Online abre dentro da janela de pagar;
+// o aviso de pagamento chega ao servidor e o plano activa-se sozinho (a janela vê "Pago" e fecha).
+(function(){
+  'use strict';
+  var AO = { planos: [], porId: {}, porNome: {} };
+  function $(id){ return document.getElementById(id); }
+  function kz(n){ return Number(n || 0).toLocaleString('pt-PT') + ' Kz'; }
+  function chave(n){ return String(n || '').trim().toLowerCase(); }
+
+  // ---- opção dentro da janela de pagar ----
+  var form = $('vista-form'), erro = $('pagar-erro');
+  if (!form || !erro) return;
+  var opcao = document.createElement('div');
+  opcao.className = 'ao-opcao'; opcao.id = 'ao-opcao'; opcao.hidden = true;
+  opcao.innerHTML = '<div class="ao-sep"><span>ou</span></div>'
+    + '<button type="button" class="ao-btn" id="ao-btn"><span class="ao-bandeira" aria-hidden="true"></span>'
+    + '<span class="ao-txt"><b>Pagar a partir de Angola</b><small>Em kwanzas · Multicaixa Express ou Referência</small></span>'
+    + '<span class="ao-kz" id="ao-kz" data-no-i18n></span></button>';
+  form.insertBefore(opcao, erro);
+
+  function actualizarOpcao(){
+    var p = window.pedido, a = p && p.tipo === 'plano' ? AO.porId[p.id] : null;
+    opcao.hidden = !a;
+    if (a) $('ao-kz').textContent = kz(a.preco_kz);
+    var b = $('ao-btn'); b.disabled = false;
+  }
+  var abrirOriginal = window.abrirPagamento;
+  if (typeof abrirOriginal === 'function') {
+    window.abrirPagamento = function(p){ abrirOriginal(p); actualizarOpcao(); };
+  }
+
+  // a nota com o email fica por cima da página da Kikolo (só quando é Angola)
+  var nota = null, aoAberto = false;
+  function esconderNota(){ aoAberto = false; if (nota) nota.hidden = true; }
+  var vistaOriginal = window.mostrarVistaModal;
+  if (typeof vistaOriginal === 'function') window.mostrarVistaModal = function(nome){ vistaOriginal(nome); if (nome !== 'cartao') esconderNota(); };
+  var cartaoOriginal = window.abrirCartao;
+  if (typeof cartaoOriginal === 'function') window.abrirCartao = function(resp){ esconderNota(); cartaoOriginal(resp); };
+
+  function abrirAngola(resp){
+    window.mostrarVistaModal('cartao');
+    aoAberto = true;
+    var modal = window.elModal || $('modal-pagar'), overlay = window.elOverlay || $('overlay-pagar');
+    modal.classList.remove('movel'); overlay.classList.remove('movel');
+    $('cartao-rotulo').textContent = 'Angola · Multicaixa Express ou Referência';
+    $('cartao-valor').textContent = kz(resp.preco_kz);
+    var palco = $('cartao-palco');
+    if (!nota) {
+      nota = document.createElement('div'); nota.className = 'ao-nota'; nota.id = 'ao-nota';
+      palco.parentNode.insertBefore(nota, palco);
+    }
+    nota.hidden = false;
+    nota.innerHTML = '';
+    var t = document.createElement('span');
+    if (resp.email) {
+      t.appendChild(document.createTextNode('No formulário, usa o email da tua conta: '));
+      var b = document.createElement('b'); b.setAttribute('data-no-i18n', ''); b.textContent = resp.email; t.appendChild(b);
+      t.appendChild(document.createTextNode('. É por ele que o plano entra na tua conta.'));
+    } else t.textContent = 'No formulário, usa o mesmo email com que entras na Daniel IA. É por ele que o plano entra na tua conta.';
+    nota.appendChild(t);
+    if (resp.email) {
+      var c = document.createElement('button'); c.type = 'button'; c.textContent = 'Copiar email';
+      c.addEventListener('click', function(){
+        var fim = function(){ c.textContent = 'Copiado'; setTimeout(function(){ c.textContent = 'Copiar email'; }, 1800); };
+        if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(resp.email).then(fim).catch(function(){});
+      });
+      nota.appendChild(c);
+    }
+    palco.style.height = ''; palco.style.overflow = ''; palco.onscroll = null;
+    palco.classList.remove('carregado');
+    palco.innerHTML = '<div class="cartao-carregar"><div class="spinner-grande"></div><p>A abrir o pagamento...</p></div>';
+    var fr = document.createElement('iframe');
+    fr.title = 'Pagamento a partir de Angola';
+    fr.setAttribute('allow', 'payment');
+    // sem "allow-top-navigation": a página de pagamento nunca leva a pessoa para fora da Daniel IA
+    fr.setAttribute('sandbox', 'allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+    fr.addEventListener('load', function(){ palco.classList.add('carregado'); });
+    fr.src = resp.link;
+    palco.appendChild(fr);
+    var fora = $('cartao-abrir-fora'); fora.href = resp.link; fora.style.display = '';
+    window.iniciarEsperaPagamento('cartao');
+  }
+
+  $('ao-btn').addEventListener('click', function(){
+    var p = window.pedido; if (!p || p.tipo !== 'plano') return;
+    var b = this; erro.textContent = ''; b.disabled = true;
+    window.postContainer('/assinatura-iniciar', { plano_id: p.id }).then(function(r){
+      if (r.status !== 'success') throw new Error(r.message || 'Não foi possível iniciar o pagamento.');
+      if (r.response.gratis) { window.mostrarSucesso(); return null; }
+      window.assinaturaActualId = r.response.assinatura_id;
+      return window.postContainer('/angola-iniciar', { assinatura_id: r.response.assinatura_id });
+    }).then(function(r){
+      if (!r) return;
+      if (r.status !== 'success') throw new Error(r.message || 'Não foi possível abrir o pagamento de Angola.');
+      abrirAngola(r.response);
+    }).catch(function(e){ b.disabled = false; erro.textContent = e.message || 'Algo correu mal. Tenta novamente.'; });
+  });
+
+  // ---- preços em Kz nos cartões dos planos e uma faixa no topo ----
+  function marcarCartoes(){
+    var g = $('planos-grid'); if (!g || !AO.planos.length) return;
+    Array.prototype.forEach.call(g.querySelectorAll('.plano-card'), function(card){
+      if (card.querySelector('.ao-preco')) return;
+      var nome = card.querySelector('.plano-nome'), preco = card.querySelector('.plano-preco');
+      var a = nome && AO.porNome[chave(nome.textContent)];
+      if (!a || !preco) return;
+      var d = document.createElement('div'); d.className = 'ao-preco';
+      d.innerHTML = '<span class="ao-bandeira" aria-hidden="true"></span><span>ou <b data-no-i18n></b> em Angola</span>';
+      d.querySelector('b').textContent = kz(a.preco_kz);
+      preco.parentNode.insertBefore(d, preco.nextSibling);
+    });
+  }
+  function faixa(){
+    if ($('ao-faixa') || !AO.planos.length) return;
+    var sub = document.querySelector('.sub'); if (!sub) return;
+    var f = document.createElement('div'); f.className = 'ao-faixa'; f.id = 'ao-faixa';
+    f.innerHTML = '<span class="ao-bandeira" aria-hidden="true"></span><span><b>Estás em Angola?</b> Já podes assinar em kwanzas, com Multicaixa Express ou Referência. Escolhe o plano e carrega em "Pagar a partir de Angola".</span>';
+    sub.parentNode.insertBefore(f, sub.nextSibling);
+  }
+  fetch((window.CONTAINER_URL || 'https://mc-8oxfde5o71.bunny.run') + '/angola-planos').then(function(r){ return r.json(); }).then(function(r){
+    var l = r && r.status === 'success' && r.response && r.response.activo ? (r.response.planos || []) : [];
+    AO.planos = l; AO.porId = {}; AO.porNome = {};
+    l.forEach(function(p){ if (p.link) { AO.porId[p.plano_id] = p; AO.porNome[chave(p.nome)] = p; } });
+    faixa(); marcarCartoes(); actualizarOpcao();
+    var g = $('planos-grid');
+    if (g && window.MutationObserver) new MutationObserver(marcarCartoes).observe(g, { childList: true });
+  }).catch(function(){});
+})();
+</script>
 <script src="/pagamentos/metodos.js?v=1" defer></script>
 </body>
 </html>
