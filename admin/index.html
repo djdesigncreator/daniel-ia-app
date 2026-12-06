@@ -1199,6 +1199,15 @@
         <div class="linha-accoes"><button type="button" class="btn-sec" id="ao-actualizar">Actualizar</button><button type="button" class="btn-sec" id="ao-limpar">Limpar a lista</button><span class="msg" id="ao-msg"></span></div>
         <div class="ao-lista" id="ao-lista"></div>
       </div>
+      <div class="cartao whn-cartao" id="whn-cartao">
+        <h3>Avisos de pagamento da MozPayment <span id="whn-pill"></span></h3>
+        <p class="sub">O endereço onde o teu gateway avisa a Daniel IA de cada pagamento (planos, recargas, domínios e lojas). O endereço novo leva a chave secreta que só existe no Bunny. Os antigos estiveram no GitHub público até 17/11 e não pedem chave: desliga-os assim que um pagamento de teste entrar pelo novo.</p>
+        <div class="whn-linha"><span class="rot">Endereço novo</span><span class="val"><code id="whn-url" data-no-i18n></code></span><button type="button" class="btn-sec" id="whn-copiar">Copiar</button></div>
+        <div class="whn-linha"><span class="rot">Estado do novo</span><span class="val" id="whn-novo-estado">A carregar...</span></div>
+        <div class="whn-linha"><span class="rot">Endereços antigos</span><span class="val" id="whn-antigos-estado">A carregar...</span><button type="button" class="btn-sec" id="whn-antigos-btn">...</button></div>
+        <div class="whn-passos" id="whn-passos" hidden></div>
+        <div class="linha-accoes"><button type="button" class="btn-sec" id="whn-actualizar">Actualizar</button><span class="msg" id="whn-msg"></span></div>
+      </div>
       <div class="cartao" id="seg-cartao" style="margin-bottom:14px">
         <h3>Segurança dos pagamentos</h3>
         <p class="sub">Pagamentos marcados como pagos sem passar pela MozPayment nem pelo painel, o registo dos avisos (webhooks) recebidos e um teste ao que alguém <b>sem login</b> consegue fazer na base de dados do Bubble.</p>
@@ -3461,6 +3470,78 @@
   if (window.IntersectionObserver) new IntersectionObserver(function(es){ if (es.some(function(x){ return x.isIntersecting; })) talvez(); }).observe(cartao);
   setTimeout(talvez, 800);
   Array.prototype.forEach.call(document.querySelectorAll('[data-actualizar="pagamentos"]'), function(b){ b.addEventListener('click', function(){ if (feito) carregar(); }); });
+})();
+</script>
+<style id="whn-estilo">
+  /* app 1.113: avisos de pagamento da MozPayment - endereço novo com chave */
+  .whn-cartao{margin-bottom:14px;}
+  .whn-linha{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--border);}
+  .whn-linha:first-of-type{border-top:0;}
+  .whn-linha .rot{flex:0 0 170px;font-weight:700;font-size:13.5px;}
+  .whn-linha .val{flex:1 1 260px;min-width:0;font-size:13.5px;}
+  .whn-linha code{display:inline-block;max-width:100%;overflow-wrap:anywhere;font-size:12.5px;padding:6px 9px;border-radius:8px;background:var(--bg-alt,#FAFAFA);border:1px solid var(--border);}
+  .whn-linha code i{font-style:normal;color:var(--warning);}
+  .whn-passos{margin:10px 0 0;padding:12px 14px;border-radius:12px;background:var(--bg-alt,#FAFAFA);font-size:13.5px;line-height:1.55;}
+  .whn-passos ol{margin:6px 0 0;padding-left:20px;}
+  @media (max-width:640px){ .whn-linha .rot{flex-basis:100%;} }
+</style>
+<script id="whn-script">
+// app 1.113: Sistema → "Avisos de pagamento da MozPayment". Endereço novo (com a chave do Bunny)
+// e os endereços antigos, que se desligam depois de um pagamento de teste entrar pelo novo.
+(function(){
+  'use strict';
+  var API = 'https://mc-8oxfde5o71.bunny.run';
+  var OWNER = '', TOKEN = '';
+  try { OWNER = localStorage.getItem('daniel_owner') || ''; TOKEN = localStorage.getItem('daniel_token') || ''; } catch (e) {}
+  function $(id){ return document.getElementById(id); }
+  function esc(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function msg(t, tipo){ var el = $('whn-msg'); el.className = 'msg' + (tipo ? ' ' + tipo : ''); el.textContent = t || ''; }
+  function quando(iso){ var d = new Date(iso); return isNaN(d.getTime()) ? '—' : d.toLocaleString('pt-PT', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+  function post(corpo){
+    corpo = corpo || {}; corpo.owner = OWNER; corpo.token = TOKEN;
+    return fetch(API + '/admin-webhooks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) }).then(function(r){ return r.json(); });
+  }
+  var cartao = $('whn-cartao'); if (!cartao) return;
+  var dados = null;
+  function aviso(x){ return x ? esc(quando(x.quando)) + ' · ' + esc(x.resultado || 'recebido') + (x.chave ? ' · chave ' + esc(x.chave) : '') : '<span class="dim">nenhum ainda</span>'; }
+  function desenhar(d){
+    dados = d;
+    var n = d.novo || {}, a = d.antigos || {};
+    var feito = n.pronto && !a.ligados;
+    $('whn-pill').innerHTML = feito ? '<span class="pill ok">Protegido</span>' : (n.pronto ? '<span class="pill aviso">Falta desligar os antigos</span>' : '<span class="pill erro">Sem chave: avisos falsos possíveis</span>');
+    $('whn-url').innerHTML = esc(n.endereco) + '<i>A-TUA-CHAVE</i>';
+    $('whn-novo-estado').innerHTML = n.pronto ? '<span class="pill ok">Pronto a receber</span> ' + aviso(n.ultimo) : '<span class="pill aviso">' + (n.definida ? 'A chave que está no Bunny não serve' : 'Falta criar a chave no Bunny') + '</span>';
+    $('whn-antigos-estado').innerHTML = (a.ligados ? '<span class="pill aviso">Ligados</span> ' : '<span class="pill ok">Desligados</span> ') + aviso(a.ultimo);
+    var b = $('whn-antigos-btn');
+    b.textContent = a.ligados ? 'Desligar os endereços antigos' : 'Voltar a ligar os antigos';
+    b.className = a.ligados ? 'btn-pri' : 'btn-sec';
+    var passos = '';
+    if (!n.pronto) passos = '<b>Para fechar o buraco:</b><ol><li>No Bunny (daniel-ia-proxy → Environment variables), cria <code data-no-i18n>' + esc(n.variavel) + '</code> com 24 ou mais letras e números, sem espaços nem símbolos. Guarda e aplica.</li><li>Volta aqui e carrega em Actualizar: tem de aparecer "Pronto a receber".</li><li>No teu gateway, troca o endereço de aviso (webhook) da carteira pelo endereço de cima, com <code data-no-i18n>A-TUA-CHAVE</code> trocado pela chave.</li><li>Faz um pagamento pequeno de teste. Quando aparecer aqui no endereço novo, desliga os antigos.</li></ol>';
+    else if (a.ligados) passos = n.avisos ? '<b>O endereço novo já recebeu avisos.</b> Confirma que o teste entrou (plano activo) e carrega em "Desligar os endereços antigos".' : '<b>Falta:</b> trocar o endereço de aviso no teu gateway pelo de cima (com a chave) e fazer um pagamento pequeno de teste. Depois disso, desliga os antigos.';
+    $('whn-passos').innerHTML = passos; $('whn-passos').hidden = !passos;
+  }
+  function carregar(corpo, ok){
+    return post(corpo).then(function(r){
+      if (r.status !== 'success') { msg(r.message || 'Não foi possível.', 'erro'); return; }
+      desenhar(r.response); if (ok) ok(r);
+    }).catch(function(){ msg('Não foi possível ligar ao servidor.', 'erro'); });
+  }
+  $('whn-actualizar').addEventListener('click', function(){ msg('A actualizar...'); carregar({}, function(){ msg('Actualizado.', 'ok'); }); });
+  $('whn-copiar').addEventListener('click', function(){
+    var t = (dados && dados.novo ? dados.novo.endereco : '') + 'A-TUA-CHAVE', b = this;
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(function(){ b.textContent = 'Copiado'; setTimeout(function(){ b.textContent = 'Copiar'; }, 1800); msg('Copiado. Troca A-TUA-CHAVE pela tua chave antes de colar no gateway.', 'ok'); });
+  });
+  $('whn-antigos-btn').addEventListener('click', function(){
+    if (!dados) return;
+    var b = this, desligar = dados.antigos.ligados;
+    if (desligar && !b.__armado) { b.__armado = true; b.textContent = 'Confirmar: desligar os antigos'; setTimeout(function(){ if (b.__armado) { b.__armado = false; b.textContent = 'Desligar os endereços antigos'; } }, 6000); return; }
+    b.__armado = false; b.disabled = true; msg('A guardar...');
+    carregar({ antigos: !desligar }, function(r){ msg(r.message || 'Guardado.', 'ok'); }).then(function(){ b.disabled = false; });
+  });
+  var feito = false;
+  function talvez(){ if (feito || !cartao.offsetParent) return; feito = true; carregar(); }
+  if (window.IntersectionObserver) new IntersectionObserver(function(es){ if (es.some(function(x){ return x.isIntersecting; })) talvez(); }).observe(cartao);
+  setTimeout(talvez, 800);
 })();
 </script>
 </body>
