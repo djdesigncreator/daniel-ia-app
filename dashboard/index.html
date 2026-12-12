@@ -1435,6 +1435,8 @@ function acaoSite(site){
     html = '<a class="btn-ver btn-estatisticas" href="/estatisticas/?site=' + encodeURIComponent(site.id) + '" style="margin-right:8px;">Estatísticas</a>' + html;
     // 1.70.0: privacidade, termos e cookies do site
     html = '<a class="btn-ver btn-privacidade-site" href="/legal-site/?site=' + encodeURIComponent(site.id) + '" style="margin-right:8px;">Privacidade</a>' + html;
+    // 1.120.0: botão de WhatsApp flutuante e assistente do site
+    html = '<a class="btn-ver btn-whatsapp-site" href="/whatsapp-site/?site=' + encodeURIComponent(site.id) + '" style="margin-right:8px;">WhatsApp</a>' + html;
     // 1.75.0: vídeo cinemático do hero (Business)
     html = '<a class="btn-ver btn-video-hero" href="/video-hero/?site=' + encodeURIComponent(site.id) + '" style="margin-right:8px;">Vídeo IA</a>' + html;
     var textoBtnDominio = (site.dominio_estado === 'Activo') ? 'Domínio ✓' : 'Domínio';
